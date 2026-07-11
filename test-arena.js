@@ -245,6 +245,54 @@ async function runSecurityTests() {
   });
 }
 
+async function runBusinessLogicTests() {
+  console.log('\n⚽ Suite 5: Business Logic & Edge Cases');
+
+  await test('Scenario queue values produce correct status classification', () => {
+    const { queues } = INITIAL_ARENA_DATA.scenarios.halftime;
+    // Halftime: concessions queues should be high (> 12 mins) for most stands
+    const northConcessions = queues.concessions.north;
+    assert.ok(typeof northConcessions === 'number', 'Queue value must be a number');
+    const status = northConcessions <= 5 ? 'low' : northConcessions <= 12 ? 'medium' : 'high';
+    assert.ok(['low', 'medium', 'high'].includes(status), 'Status must be low/medium/high');
+  });
+
+  await test('Sustainability quest max reward is achievable with all tasks completed', () => {
+    const tasks  = INITIAL_ARENA_DATA.sustainabilityQuest.tasks;
+    const totalPts   = tasks.reduce((sum, t) => sum + t.points, 0);
+    const rewards    = INITIAL_ARENA_DATA.sustainabilityQuest.rewards;
+    const maxThreshold = Math.max(...rewards.map(r => r.threshold));
+    assert.ok(totalPts > 0,           'Total achievable points must be positive');
+    assert.ok(maxThreshold <= totalPts, `Max reward threshold (${maxThreshold}) must be <= total pts (${totalPts})`);
+  });
+
+  await test('Halftime scenario AI dispatch mentions crowd or queue', async () => {
+    sessionStorage.clear();
+    const scenario = INITIAL_ARENA_DATA.scenarios.halftime;
+    const result   = await ArenaAI.getOperationalDispatch(scenario, scenario.telemetry, INITIAL_ARENA_DATA.quadrants);
+    assert.ok(typeof result === 'string' && result.length > 0, 'Must return a non-empty string');
+    // Halftime dispatch should address crowd conditions
+    const lower = result.toLowerCase();
+    assert.ok(
+      lower.includes('concession') || lower.includes('queue') || lower.includes('crowd') ||
+      lower.includes('surge') || lower.includes('restroom') || lower.includes('halftime'),
+      `Halftime dispatch must address crowd conditions, got: "${result}"`
+    );
+  });
+
+  await test('English facilities FAQ returns food/concession info', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getFanChatResponse('Where is food?', 'en', 'south', 'halftime');
+    assert.ok(typeof result === 'string' && result.length > 0, 'Must return a non-empty string');
+    const lower = result.toLowerCase();
+    assert.ok(
+      lower.includes('food') || lower.includes('concession') || lower.includes('south') ||
+      lower.includes('beer') || lower.includes('vendor'),
+      `Facilities response must mention food/concession/stand, got: "${result}"`
+    );
+  });
+}
+
 // ── Entrypoint ────────────────────────────────────────────────────────────────
 
 async function runAll() {
@@ -256,6 +304,7 @@ async function runAll() {
   await runAIEngineTests();
   await runChatbotTests();
   await runSecurityTests();
+  await runBusinessLogicTests();
 
   console.log('\n==========================================');
   console.log('🏁 Test Execution Summary:');

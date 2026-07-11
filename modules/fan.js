@@ -5,7 +5,10 @@
  *
  * Debounces sustainability display updates for efficiency.
  * All DOM builds use safe textContent assignments (no innerHTML for user data).
+ *
+ * @global {object} INITIAL_ARENA_DATA - Static data set by data.js
  */
+/* global INITIAL_ARENA_DATA */
 import { AppState } from './state.js';
 import { el } from './sanitize.js';
 import { announce, speak } from './accessibility.js';
@@ -188,7 +191,8 @@ function _updateWelcomeMessage() {
 export function renderSustainabilityTasks() {
   const list = document.getElementById('quest-tasks-list');
   if (!list) return;
-  list.innerHTML = '';
+
+  const fragment = document.createDocumentFragment();
 
   INITIAL_ARENA_DATA.sustainabilityQuest.tasks.forEach(task => {
     const completed = AppState.fan.completedTasks.includes(task.id);
@@ -212,9 +216,11 @@ export function renderSustainabilityTasks() {
     chk.addEventListener('change', (e) => _toggleTask(task.id, task.points, e.target.checked));
 
     li.append(icon, details, pts, chk);
-    list.appendChild(li);
+    fragment.appendChild(li);
   });
 
+  // Single DOM mutation: replace all children at once via DocumentFragment
+  list.replaceChildren(fragment);
   updateQuestDisplay();
 }
 
@@ -251,10 +257,10 @@ export function updateQuestDisplay() {
   const bar = document.getElementById('quest-progress');
   if (bar) bar.style.width = `${pct}%`;
 
-  // Badges
+  // Badges: build in a fragment, then swap in one mutation
   const container = document.getElementById('badges-container');
   if (container) {
-    container.innerHTML = '';
+    const badgeFrag = document.createDocumentFragment();
     INITIAL_ARENA_DATA.sustainabilityQuest.rewards.forEach(r => {
       const unlocked = pts >= r.threshold;
       const span = el('span', {
@@ -262,8 +268,9 @@ export function updateQuestDisplay() {
         title: unlocked ? `Unlocked! ${r.name}` : `Unlock at ${r.threshold} pts`,
         'aria-label': `${r.name} badge: ${unlocked ? 'unlocked' : `locked, requires ${r.threshold} points`}`,
       }, `${r.badge} ${r.name}`);
-      container.appendChild(span);
+      badgeFrag.appendChild(span);
     });
+    container.replaceChildren(badgeFrag);
   }
 
   // Sync sustainability impact in the Command Center (debounced via caller)

@@ -4,7 +4,10 @@
  *
  * SECURITY: All user-supplied data is inserted via textContent (never innerHTML)
  * to completely prevent XSS attacks.
+ *
+ * @global {object} ArenaAI - Gemini AI engine set by ai.js
  */
+/* global ArenaAI */
 import { AppState } from './state.js';
 import { el, truncate } from './sanitize.js';
 import { announce, speak } from './accessibility.js';

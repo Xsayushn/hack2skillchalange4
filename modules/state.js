@@ -1,7 +1,11 @@
 /**
  * ArenaFlow - Centralized Application State
- * Single source of truth. Uses structuredClone() (native, fast) instead of JSON.parse/stringify.
+ * Single source of truth. Uses structuredClone() (native, fast) instead of
+ * the slow JSON.parse(JSON.stringify(...)) pattern.
+ *
+ * @global {object} INITIAL_ARENA_DATA - Static data set by data.js
  */
+/* global INITIAL_ARENA_DATA */
 export const AppState = {
   currentMode: 'ops',       // 'ops' | 'fan'
   currentScenario: 'gates_open',

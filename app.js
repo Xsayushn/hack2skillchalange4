@@ -3,9 +3,15 @@
  * Imports and wires all feature modules. Thin coordinator only —
  * no business logic lives here; it delegates to focused modules.
  *
- * Loaded as type="module" so it: (a) defers automatically,
- * (b) runs in strict mode, (c) has its own module scope.
+ * Loaded as type="module": auto-deferred, strict mode, own scope.
+ *
+ * Note: `ArenaAI` is loaded as a global via ai.js (non-module script)
+ * for Node.js test compatibility. It is intentionally accessed via
+ * the global scope here, consistent with the dual-environment design.
+ *
+ * @global {object} ArenaAI - Gemini AI engine set by ai.js
  */
+/* global ArenaAI */
 import { AppState, initArenaData }                from './modules/state.js';
 import { initSystemAccessibility, adjustFontScale,
          toggleHighContrast, toggleVoiceAssist, announce } from './modules/accessibility.js';
@@ -14,6 +20,32 @@ import { initMap, updateMapColors, selectSector }  from './modules/map.js';
 import { initIncidentForm }                        from './modules/incident.js';
 import { initFan, updateFanTicketUI,
          renderSustainabilityTasks }               from './modules/fan.js';
+
+// ── Cache frequently-used DOM references ──────────────────────────
+// Cached at module scope so _updateSectorDetails never re-queries the DOM.
+let _domCache = null;
+
+function _getDOM() {
+  if (_domCache) return _domCache;
+  _domCache = {
+    standName:    document.getElementById('details-stand-name'),
+    dOccupancy:   document.getElementById('d-occupancy'),
+    dConcessions: document.getElementById('d-concessions'),
+    dRestrooms:   document.getElementById('d-restrooms'),
+    dGates:       document.getElementById('d-gates'),
+    servicesList: document.getElementById('d-services-list'),
+    a11yList:     document.getElementById('d-accessibility-list'),
+    dispatchEl:   document.getElementById('ai-dispatch-content'),
+    apiStatus:    document.getElementById('api-status-text'),
+    aiMode:       document.getElementById('ai-mode-indicator'),
+    scenarioDesc: document.getElementById('scenario-description'),
+    telGateFlow:  document.getElementById('tel-gate-flow'),
+    telPower:     document.getElementById('tel-power'),
+    telWater:     document.getElementById('tel-water'),
+    telTransit:   document.getElementById('tel-transit'),
+  };
+  return _domCache;
+}
 
 // ── Bootstrap ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -24,8 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
   _bindApiConfig();
   _bindScenarioSelector();
 
-  // Pass a composite callback so sector selection always updates both
-  // the SVG map focus/ARIA state AND the details panel — one clean flow.
+  // Composite callback: sector selection updates SVG ARIA state + details panel
   initMap((key) => {
     selectSector(key);
     _updateSectorDetails(key);
@@ -55,8 +86,8 @@ function _switchMode(mode) {
   document.getElementById('view-fan').classList.toggle('active-view', !isOps);
 
   if (isOps) {
-    // Redraw chart after view becomes visible (layout must be applied first)
-    setTimeout(() => scheduleChartDraw(AppState.arenaData.quadrants), 100);
+    // Use RAF instead of setTimeout — respects browser paint cycle correctly
+    requestAnimationFrame(() => scheduleChartDraw(AppState.arenaData.quadrants));
   } else {
     updateFanTicketUI();
     renderSustainabilityTasks();
@@ -132,26 +163,30 @@ function _bindApiConfig() {
 }
 
 function _updateApiStatusUI() {
-  const hasKey   = Boolean(ArenaAI.getApiKey());
-  const statusEl = document.getElementById('api-status-text');
-  const modeEl   = document.getElementById('ai-mode-indicator');
-  if (statusEl) {
-    statusEl.textContent = hasKey
+  const hasKey = Boolean(ArenaAI.getApiKey());
+  const dom    = _getDOM();
+  if (dom.apiStatus) {
+    dom.apiStatus.textContent = hasKey
       ? 'Status: Connected to live Gemini API. Dynamic responses active.'
       : 'Status: Running offline simulation mode.';
-    statusEl.style.color = hasKey ? 'var(--color-success)' : 'var(--text-secondary)';
+    dom.apiStatus.style.color = hasKey ? 'var(--color-success)' : 'var(--text-secondary)';
   }
-  if (modeEl) {
-    modeEl.textContent = hasKey ? 'Mode: Gemini Live' : 'Mode: Simulated';
-    modeEl.style.color = hasKey ? 'var(--color-accent-sec)' : 'var(--text-secondary)';
+  if (dom.aiMode) {
+    dom.aiMode.textContent = hasKey ? 'Mode: Gemini Live' : 'Mode: Simulated';
+    dom.aiMode.style.color = hasKey ? 'var(--color-accent-sec)' : 'var(--text-secondary)';
   }
 }
 
 // ── Scenario Simulator ─────────────────────────────────────────────
+
+// Cache scenario buttons to avoid re-querying on every scenario change
+const _scenarioBtns = [];
+
 function _bindScenarioSelector() {
   document.querySelectorAll('.scenario-btn').forEach(btn => {
+    _scenarioBtns.push(btn);
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+      _scenarioBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       _triggerScenario(btn.getAttribute('data-scenario'));
     });
@@ -163,15 +198,14 @@ async function _triggerScenario(scenarioId) {
   const scenario = AppState.arenaData.scenarios[scenarioId];
   if (!scenario) return;
 
-  // Update description text
-  const descEl = document.getElementById('scenario-description');
-  if (descEl) descEl.textContent = scenario.description;
+  const dom = _getDOM();
+  if (dom.scenarioDesc) dom.scenarioDesc.textContent = scenario.description;
 
-  // Update telemetry stat chips
-  document.getElementById('tel-gate-flow').textContent = scenario.telemetry.gateFlowRate;
-  document.getElementById('tel-power').textContent     = scenario.telemetry.powerUsage;
-  document.getElementById('tel-water').textContent     = scenario.telemetry.waterUsage;
-  document.getElementById('tel-transit').textContent   = scenario.telemetry.transitWaitTime;
+  // Update telemetry chips from cached references
+  dom.telGateFlow.textContent = scenario.telemetry.gateFlowRate;
+  dom.telPower.textContent    = scenario.telemetry.powerUsage;
+  dom.telWater.textContent    = scenario.telemetry.waterUsage;
+  dom.telTransit.textContent  = scenario.telemetry.transitWaitTime;
 
   // Recalculate occupancy & queue wait times for each quadrant
   const qs = AppState.arenaData.quadrants;
@@ -191,15 +225,14 @@ async function _triggerScenario(scenarioId) {
   scheduleChartDraw(AppState.arenaData.quadrants);
 
   // Request AI Dispatch for the new scenario
-  const dispatchEl = document.getElementById('ai-dispatch-content');
-  if (dispatchEl) {
-    dispatchEl.textContent = 'Analyzing stadium crowd telemetry...';
+  if (dom.dispatchEl) {
+    dom.dispatchEl.textContent = 'Analyzing stadium crowd telemetry...';
     try {
       const advice = await ArenaAI.getOperationalDispatch(scenario, scenario.telemetry, qs);
-      dispatchEl.textContent = advice;
+      dom.dispatchEl.textContent = advice;
       announce(`AI Dispatch: ${advice}`);
     } catch {
-      dispatchEl.textContent = 'AI analysis unavailable. Running diagnostics.';
+      dom.dispatchEl.textContent = 'AI analysis unavailable. Running diagnostics.';
     }
   }
 }
@@ -208,26 +241,28 @@ async function _triggerScenario(scenarioId) {
 
 /**
  * Populates the details panel with live metrics for the given sector.
- * Called both on sector click AND after every scenario change.
- * @param {string} key - Sector key ('north'|'east'|'south'|'west').
+ * Uses cached DOM references to avoid repeated getElementById calls.
+ * @param {string} key - Sector key: 'north' | 'east' | 'south' | 'west'
  */
 function _updateSectorDetails(key) {
   const q = AppState.arenaData?.quadrants[key];
   if (!q) return;
 
+  const dom = _getDOM();
   const pct = Math.round((q.occupancy / q.capacity) * 100);
-  document.getElementById('details-stand-name').textContent = q.name;
-  document.getElementById('d-occupancy').textContent   = `${pct}% (${q.occupancy.toLocaleString()} / ${q.capacity.toLocaleString()})`;
-  document.getElementById('d-concessions').textContent = `${q.concessionsQueue} mins`;
-  document.getElementById('d-restrooms').textContent   = `${q.restroomsQueue} mins`;
-  document.getElementById('d-gates').textContent       = `${q.gateQueue} mins`;
 
-  _colorCode(document.getElementById('d-concessions'), q.concessionsQueue);
-  _colorCode(document.getElementById('d-restrooms'),   q.restroomsQueue);
-  _colorCode(document.getElementById('d-gates'),       q.gateQueue);
+  dom.standName.textContent    = q.name;
+  dom.dOccupancy.textContent   = `${pct}% (${q.occupancy.toLocaleString()} / ${q.capacity.toLocaleString()})`;
+  dom.dConcessions.textContent = `${q.concessionsQueue} mins`;
+  dom.dRestrooms.textContent   = `${q.restroomsQueue} mins`;
+  dom.dGates.textContent       = `${q.gateQueue} mins`;
 
-  _renderTags('d-services-list',      q.services);
-  _renderTags('d-accessibility-list', q.accessibilityFeatures);
+  _colorCode(dom.dConcessions, q.concessionsQueue);
+  _colorCode(dom.dRestrooms,   q.restroomsQueue);
+  _colorCode(dom.dGates,       q.gateQueue);
+
+  _renderTags(dom.servicesList, q.services);
+  _renderTags(dom.a11yList,     q.accessibilityFeatures);
 }
 
 /**
@@ -243,18 +278,18 @@ function _colorCode(el, minutes) {
 }
 
 /**
- * Renders a list of text tags into a <ul> element safely.
- * Uses textContent exclusively — never innerHTML.
- * @param {string} listId - ID of the <ul> element.
+ * Renders a list of text tags into a <ul> element.
+ * Uses replaceChildren() for a single efficient DOM mutation (no innerHTML).
+ * @param {HTMLUListElement} ul - The list element.
  * @param {string[]} items - Array of text labels.
  */
-function _renderTags(listId, items) {
-  const ul = document.getElementById(listId);
+function _renderTags(ul, items) {
   if (!ul) return;
-  ul.innerHTML = '';
+  const fragment = document.createDocumentFragment();
   items.forEach(text => {
     const li = document.createElement('li');
     li.textContent = text;
-    ul.appendChild(li);
+    fragment.appendChild(li);
   });
+  ul.replaceChildren(fragment);
 }
