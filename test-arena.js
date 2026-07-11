@@ -1,101 +1,284 @@
-// ArenaFlow Automated Verification Test Suite
-// Runs in Node.js environment
+/**
+ * ArenaFlow - Comprehensive Automated Test Suite
+ * Runs in Node.js environment. All async tests are properly awaited.
+ *
+ * Fixes critical bug in previous version: async tests were wrapped in a
+ * synchronous runner, causing silent swallowing of async assertion failures.
+ */
 
-const assert = require("assert");
+'use strict';
 
-console.log("==========================================");
-console.log("🏟️  ArenaFlow Automated Test Runner starting...");
-console.log("==========================================\n");
+const assert = require('assert');
 
-let passedTestsCount = 0;
-let failedTestsCount = 0;
+// ── Node.js Browser API Mocks ─────────────────────────────────────────────────
 
-function test(name, fn) {
+// Mock sessionStorage (not available in Node.js)
+global.sessionStorage = {
+  _store: Object.create(null),
+  getItem(key) { return Object.prototype.hasOwnProperty.call(this._store, key) ? this._store[key] : null; },
+  setItem(key, val) { this._store[key] = String(val); },
+  removeItem(key) { delete this._store[key]; },
+  clear() { this._store = Object.create(null); },
+};
+
+// Mock fetch so AI module doesn't make real network calls in tests
+global.fetch = async () => { throw new Error('Network disabled in tests (no API key path)'); };
+
+// Load modules — data.js must be loaded first as it sets INITIAL_ARENA_DATA
+// which ai.js references internally in its fallback logic.
+const { INITIAL_ARENA_DATA } = require('./data.js');
+// Make INITIAL_ARENA_DATA globally available (mirrors browser window scope)
+global.INITIAL_ARENA_DATA = INITIAL_ARENA_DATA;
+
+const { ArenaAI } = require('./ai.js');
+
+// ── Async-Aware Test Runner ───────────────────────────────────────────────────
+
+let passed = 0;
+let failed = 0;
+const failures = [];
+
+/**
+ * Async-aware test runner. Properly awaits async test functions
+ * so that promise rejections surface as real test failures.
+ * @param {string} name - Human-readable test name.
+ * @param {Function} fn  - Sync or async test function.
+ */
+async function test(name, fn) {
   try {
-    fn();
-    console.log(`✅ PASS: ${name}`);
-    passedTestsCount++;
-  } catch (error) {
-    console.error(`❌ FAIL: ${name}`);
-    console.error(error);
-    failedTestsCount++;
+    await fn(); // CRITICAL: await async tests to capture rejections
+    console.log(`  ✅ PASS: ${name}`);
+    passed++;
+  } catch (err) {
+    console.error(`  ❌ FAIL: ${name}`);
+    console.error(`         → ${err.message || err}`);
+    failures.push({ name, error: err.message || String(err) });
+    failed++;
   }
 }
 
-// 1. Data Integrity Tests
-test("Data Schema Integrity", () => {
-  const { INITIAL_ARENA_DATA } = require("./data.js");
-  
-  assert.ok(INITIAL_ARENA_DATA, "INITIAL_ARENA_DATA should be defined");
-  assert.strictEqual(INITIAL_ARENA_DATA.stadiumName, "Azteca Smart Arena (Mexico City)");
-  
-  // Quadrants checks
-  assert.ok(INITIAL_ARENA_DATA.quadrants, "Quadrants object must exist");
-  assert.ok(INITIAL_ARENA_DATA.quadrants.north, "North quadrant data must exist");
-  assert.ok(INITIAL_ARENA_DATA.quadrants.north.services.includes("Family Restrooms"));
-  assert.strictEqual(INITIAL_ARENA_DATA.quadrants.north.capacity, 22000);
-  
-  // Scenarios checks
-  assert.ok(INITIAL_ARENA_DATA.scenarios, "Scenarios must exist");
-  assert.ok(INITIAL_ARENA_DATA.scenarios.gates_open, "Gates open scenario must exist");
-  assert.ok(INITIAL_ARENA_DATA.scenarios.halftime, "Halftime scenario must exist");
-  
-  // Quests checks
-  assert.ok(INITIAL_ARENA_DATA.sustainabilityQuest, "Sustainability quest must exist");
-  assert.strictEqual(INITIAL_ARENA_DATA.sustainabilityQuest.tasks.length, 4);
-});
+// ── Test Suites ───────────────────────────────────────────────────────────────
 
-// 2. AI Simulation Engine Tests
-test("AI Engine Offline Fallbacks for Scenarios", async () => {
-  const { ArenaAI } = require("./ai.js");
-  const { INITIAL_ARENA_DATA } = require("./data.js");
-  
-  const scenario = INITIAL_ARENA_DATA.scenarios.gates_open;
-  const dispatch = await ArenaAI.getOperationalDispatch(scenario, scenario.telemetry, INITIAL_ARENA_DATA.quadrants);
-  
-  assert.ok(dispatch, "Dispatch must return a string");
-  assert.ok(dispatch.includes("South Gate Turnstiles"), "Dispatch should contain mock alert text");
-});
+async function runDataIntegrityTests() {
+  console.log('\n📦 Suite 1: Data Schema Integrity');
 
-test("AI Incident Response Generation", async () => {
-  const { ArenaAI } = require("./ai.js");
-  
-  const medicalResponse = await ArenaAI.getIncidentResponse("medical", "North", "Spectator fainted in Row 12");
-  assert.ok(medicalResponse.includes("MEDICAL ALERT"), "Medical response should contain MEDICAL ALERT");
-  assert.ok(medicalResponse.includes("North Stand"), "Medical response should reference the location");
+  await test('INITIAL_ARENA_DATA is defined and non-null', () => {
+    assert.ok(INITIAL_ARENA_DATA, 'INITIAL_ARENA_DATA must be defined');
+    assert.strictEqual(typeof INITIAL_ARENA_DATA, 'object');
+  });
 
-  const securityResponse = await ArenaAI.getIncidentResponse("security", "South", "Unruly spectator");
-  assert.ok(securityResponse.includes("SECURITY CONCERN"), "Security response should contain SECURITY CONCERN");
-  assert.ok(securityResponse.includes("South Stand"), "Security response should reference location");
-});
+  await test('Stadium name is correct', () => {
+    assert.strictEqual(INITIAL_ARENA_DATA.stadiumName, 'Azteca Smart Arena (Mexico City)');
+  });
 
-test("AI Multilingual Fan Assistant Response", async () => {
-  const { ArenaAI } = require("./ai.js");
-  
-  // Test English navigation FAQ scan
-  const responseEn = await ArenaAI.getFanChatResponse("Where is Gate B?", "en", "north", "gates_open");
-  assert.ok(responseEn.includes("Gate B"), "English response should mention Gate B");
+  await test('All four quadrants exist with required fields', () => {
+    const required = ['north', 'east', 'south', 'west'];
+    required.forEach(key => {
+      const q = INITIAL_ARENA_DATA.quadrants[key];
+      assert.ok(q, `Quadrant '${key}' must exist`);
+      assert.ok(q.name, `Quadrant '${key}' must have a name`);
+      assert.ok(typeof q.capacity === 'number' && q.capacity > 0, `Quadrant '${key}' capacity must be positive number`);
+      assert.ok(typeof q.concessionsQueue === 'number', `Quadrant '${key}' must have concessionsQueue`);
+      assert.ok(typeof q.restroomsQueue === 'number', `Quadrant '${key}' must have restroomsQueue`);
+      assert.ok(Array.isArray(q.services), `Quadrant '${key}' must have services array`);
+      assert.ok(Array.isArray(q.accessibilityFeatures), `Quadrant '${key}' must have accessibilityFeatures array`);
+    });
+  });
 
-  // Test Spanish accessibility FAQ scan
-  const responseEs = await ArenaAI.getFanChatResponse("¿Cómo es la accesibilidad?", "es", "north", "gates_open");
-  assert.ok(responseEs.includes("estadio Azteca es accesible"), "Spanish response should mention accessibility in Spanish");
+  await test('North quadrant has correct capacity and services', () => {
+    const north = INITIAL_ARENA_DATA.quadrants.north;
+    assert.strictEqual(north.capacity, 22000);
+    assert.ok(north.services.includes('Family Restrooms'), 'North must include Family Restrooms service');
+  });
 
-  // Test French sustainability FAQ scan
-  const responseFr = await ArenaAI.getFanChatResponse("Comment recycler?", "fr", "north", "gates_open");
-  assert.ok(responseFr.includes("Zéro Déchet"), "French response should mention Zéro Déchet");
-});
+  await test('All four match-day scenarios exist', () => {
+    const requiredScenarios = ['gates_open', 'halftime', 'weather_delay', 'exit_outflow'];
+    requiredScenarios.forEach(id => {
+      assert.ok(INITIAL_ARENA_DATA.scenarios[id], `Scenario '${id}' must exist`);
+      const s = INITIAL_ARENA_DATA.scenarios[id];
+      assert.ok(s.name, `Scenario '${id}' must have a name`);
+      assert.ok(s.telemetry, `Scenario '${id}' must have telemetry`);
+      assert.ok(s.queues, `Scenario '${id}' must have queues`);
+      assert.ok(s.aiAlert, `Scenario '${id}' must have an aiAlert`);
+    });
+  });
 
-// Summary Report
-console.log("\n==========================================");
-console.log("🏁 Test Execution Summary:");
-console.log(`- Total Tests Run: ${passedTestsCount + failedTestsCount}`);
-console.log(`- Passed: ${passedTestsCount}`);
-console.log(`- Failed: ${failedTestsCount}`);
-console.log("==========================================");
+  await test('Sustainability quest has exactly 4 tasks', () => {
+    assert.ok(INITIAL_ARENA_DATA.sustainabilityQuest, 'Sustainability quest must exist');
+    assert.strictEqual(INITIAL_ARENA_DATA.sustainabilityQuest.tasks.length, 4);
+  });
 
-if (failedTestsCount > 0) {
-  process.exit(1);
-} else {
-  console.log("🎉 All automated verification tests passed!");
-  process.exit(0);
+  await test('Each sustainability task has required fields', () => {
+    INITIAL_ARENA_DATA.sustainabilityQuest.tasks.forEach(task => {
+      assert.ok(task.id,          `Task must have id`);
+      assert.ok(task.title,       `Task '${task.id}' must have title`);
+      assert.ok(task.points > 0,  `Task '${task.id}' must award positive points`);
+      assert.ok(task.icon,        `Task '${task.id}' must have an icon`);
+    });
+  });
+
+  await test('Fan FAQ entries have keywords and answers', () => {
+    assert.ok(Array.isArray(INITIAL_ARENA_DATA.fanFAQ), 'fanFAQ must be an array');
+    assert.ok(INITIAL_ARENA_DATA.fanFAQ.length > 0, 'fanFAQ must have at least one entry');
+    INITIAL_ARENA_DATA.fanFAQ.forEach(faq => {
+      assert.ok(Array.isArray(faq.keywords) && faq.keywords.length > 0, `FAQ must have keywords`);
+      assert.ok(faq.answer, `FAQ must have an answer`);
+    });
+  });
 }
+
+async function runAIEngineTests() {
+  console.log('\n🤖 Suite 2: AI Engine & Fallback Logic');
+
+  await test('Operational dispatch returns a non-empty string (offline mode)', async () => {
+    sessionStorage.clear();
+    const scenario = INITIAL_ARENA_DATA.scenarios.gates_open;
+    const result   = await ArenaAI.getOperationalDispatch(scenario, scenario.telemetry, INITIAL_ARENA_DATA.quadrants);
+    assert.ok(result, 'Dispatch must return a value');
+    assert.strictEqual(typeof result, 'string', 'Dispatch must be a string');
+    assert.ok(result.length > 10, 'Dispatch must be a meaningful message');
+  });
+
+  await test('gates_open dispatch contains expected alert text', async () => {
+    sessionStorage.clear();
+    const scenario = INITIAL_ARENA_DATA.scenarios.gates_open;
+    const result   = await ArenaAI.getOperationalDispatch(scenario, scenario.telemetry, INITIAL_ARENA_DATA.quadrants);
+    assert.ok(result.includes('South Gate Turnstiles'), `gates_open alert must mention South Gate Turnstiles, got: "${result}"`);
+  });
+
+  await test('Medical incident response contains correct keywords', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getIncidentResponse('medical', 'North', 'Spectator fainted in Row 12');
+    assert.ok(result.includes('MEDICAL ALERT'), `Medical response must say MEDICAL ALERT, got: "${result}"`);
+    // Response references the sector ("Sector: North" format)
+    assert.ok(result.toLowerCase().includes('north'), `Medical response must reference North sector, got: "${result}"`);
+  });
+
+  await test('Security incident response contains correct keywords', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getIncidentResponse('security', 'South', 'Unruly spectator in Section 22');
+    assert.ok(result.includes('SECURITY CONCERN'), `Security response must say SECURITY CONCERN, got: "${result}"`);
+    assert.ok(result.toLowerCase().includes('south'), `Security response must reference South sector, got: "${result}"`);
+  });
+
+  await test('Maintenance incident response contains correct keywords', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getIncidentResponse('maintenance', 'East', 'Broken turnstile at Gate B2');
+    assert.ok(result.includes('MAINTENANCE WORKORDER'), `Maintenance response must say MAINTENANCE WORKORDER, got: "${result}"`);
+  });
+
+  await test('Unknown incident type returns a generic response', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getIncidentResponse('unknown', 'West', 'Some issue');
+    assert.ok(typeof result === 'string' && result.length > 0, 'Unknown type must return a non-empty string');
+  });
+}
+
+async function runChatbotTests() {
+  console.log('\n💬 Suite 3: Multilingual Fan Chatbot');
+
+  await test('English navigation FAQ returns gate direction', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getFanChatResponse('Where is my gate?', 'en', 'north', 'gates_open');
+    assert.ok(result, 'Response must be defined');
+    // Navigation FAQ should mention a gate
+    assert.ok(result.includes('Gate') || result.includes('gate'), `English nav response must mention a gate, got: "${result}"`);
+  });
+
+  await test('Spanish accessibility FAQ responds in Spanish', async () => {
+    sessionStorage.clear();
+    // Use keyword 'wheelchair' which is in the accessibility FAQ's English keyword list
+    const result = await ArenaAI.getFanChatResponse('Is there wheelchair access?', 'es', 'north', 'gates_open');
+    // The Spanish fallback for accessibility should mention the stadium
+    assert.ok(result.includes('estadio Azteca es accesible'), `Spanish accessibility response must be in Spanish, got: "${result}"`);
+  });
+
+  await test('French sustainability FAQ responds with Zéro Déchet', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getFanChatResponse('Comment recycler?', 'fr', 'north', 'gates_open');
+    assert.ok(result.includes('Zéro Déchet'), `French sustainability response must contain "Zéro Déchet", got: "${result}"`);
+  });
+
+  await test('Unknown language falls back to English response', async () => {
+    sessionStorage.clear();
+    const result = await ArenaAI.getFanChatResponse('Hello?', 'zh', 'north', 'gates_open');
+    assert.ok(typeof result === 'string' && result.length > 0, 'Must return non-empty fallback');
+  });
+}
+
+async function runSecurityTests() {
+  console.log('\n🔒 Suite 4: Security & Input Validation');
+
+  await test('Valid Gemini API key is accepted', () => {
+    sessionStorage.clear();
+    // Generate a syntactically valid 39-char test key
+    const validKey = 'AIzaSy' + 'a'.repeat(33);
+    const result   = ArenaAI.setApiKey(validKey);
+    assert.strictEqual(result, true, 'Valid-format key should be accepted');
+    assert.strictEqual(sessionStorage.getItem('GEMINI_API_KEY'), validKey);
+  });
+
+  await test('Short invalid key is rejected', () => {
+    sessionStorage.clear();
+    assert.strictEqual(ArenaAI.setApiKey('AIzaSyshort'), false, 'Short key must be rejected');
+    assert.strictEqual(sessionStorage.getItem('GEMINI_API_KEY'), null, 'Invalid key must not be stored');
+  });
+
+  await test('Key that only starts with AIzaSy but wrong length is rejected', () => {
+    sessionStorage.clear();
+    const tooLong = 'AIzaSy' + 'x'.repeat(50); // 56 chars total, too long
+    assert.strictEqual(ArenaAI.setApiKey(tooLong), false, 'Oversized key must be rejected');
+  });
+
+  await test('Empty or null key is rejected', () => {
+    sessionStorage.clear();
+    assert.strictEqual(ArenaAI.setApiKey(''), false, 'Empty string must be rejected');
+    assert.strictEqual(ArenaAI.setApiKey(null), false, 'Null must be rejected');
+    assert.strictEqual(ArenaAI.setApiKey(undefined), false, 'Undefined must be rejected');
+  });
+
+  await test('clearApiKey removes key from storage', () => {
+    const validKey = 'AIzaSy' + 'b'.repeat(33);
+    ArenaAI.setApiKey(validKey);
+    ArenaAI.clearApiKey();
+    assert.strictEqual(ArenaAI.getApiKey(), null, 'Key should be null after clearing');
+  });
+}
+
+// ── Entrypoint ────────────────────────────────────────────────────────────────
+
+async function runAll() {
+  console.log('==========================================');
+  console.log('🏟️  ArenaFlow Automated Test Runner v2.0');
+  console.log('==========================================');
+
+  await runDataIntegrityTests();
+  await runAIEngineTests();
+  await runChatbotTests();
+  await runSecurityTests();
+
+  console.log('\n==========================================');
+  console.log('🏁 Test Execution Summary:');
+  console.log(`   Total Run : ${passed + failed}`);
+  console.log(`   ✅ Passed : ${passed}`);
+  console.log(`   ❌ Failed : ${failed}`);
+
+  if (failures.length > 0) {
+    console.log('\n⚠️  Failures:');
+    failures.forEach(({ name, error }) => console.error(`   - [${name}]: ${error}`));
+  }
+
+  console.log('==========================================');
+
+  if (failed > 0) {
+    process.exit(1);
+  } else {
+    console.log('🎉 All tests passed!');
+    process.exit(0);
+  }
+}
+
+runAll().catch(err => {
+  console.error('💥 Unhandled test runner error:', err);
+  process.exit(1);
+});

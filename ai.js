@@ -6,9 +6,11 @@ const ArenaAI = {
     return sessionStorage.getItem("GEMINI_API_KEY") || null;
   },
 
-  // Save API key
+  // Save API key — validates the full Gemini key format (AIzaSy + 33 chars)
   setApiKey(key) {
-    if (key && key.trim().startsWith("AIzaSy")) {
+    // Gemini API keys follow the pattern: AIzaSy + exactly 33 alphanumeric/dash/underscore chars
+    const validKeyRegex = /^AIzaSy[A-Za-z0-9_-]{33}$/;
+    if (key && validKeyRegex.test(key.trim())) {
       sessionStorage.setItem("GEMINI_API_KEY", key.trim());
       return true;
     }

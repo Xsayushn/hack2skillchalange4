@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ArenaFlow - Smart Stadium Operations & Fan Companion | FIFA World Cup 2026</title>
   <meta name="description" content="AI-enabled stadium operations command center and fan companion application for the FIFA World Cup 2026. Optimize navigation, crowd control, accessibility, and sustainability.">
+  <!-- Content Security Policy: restricts resource loading to trusted origins only -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self';
+             script-src 'self';
+             style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
+             font-src 'self' https://fonts.gstatic.com;
+             connect-src 'self' https://generativelanguage.googleapis.com;
+             img-src 'self' data:;
+             object-src 'none';">
   <link rel="stylesheet" href="style.css">
   <!-- Google Fonts for premium typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,6 +21,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body class="dark-mode" id="app-body">
+  <!-- ARIA Live Region: announces dynamic changes to screen readers -->
+  <div id="aria-live-announcer"
+       role="status"
+       aria-live="polite"
+       aria-atomic="true"
+       class="sr-only"
+       aria-label="Status announcements">
+  </div>
   
   <!-- Global Top Navigation -->
   <header class="main-header">
@@ -184,10 +201,10 @@
           <div class="glass-card map-card">
             <div class="map-header">
               <h2 id="section-map-title" class="card-title">🗺️ Sector Crowding Telemetry</h2>
-              <div class="map-legend">
-                <span class="legend-item"><span class="color-dot green"></span> Low</span>
-                <span class="legend-item"><span class="color-dot yellow"></span> Med</span>
-                <span class="legend-item"><span class="color-dot red"></span> High</span>
+              <div class="map-legend" aria-label="Stadium density legend">
+                <span class="legend-item"><span class="color-dot green" aria-hidden="true"></span> 🟢 Low</span>
+                <span class="legend-item"><span class="color-dot yellow" aria-hidden="true"></span> 🟡 Med</span>
+                <span class="legend-item"><span class="color-dot red" aria-hidden="true"></span> 🔴 High</span>
               </div>
             </div>
             
@@ -227,11 +244,15 @@
                 <circle cx="250" cy="470" r="8" class="gate-pin" id="pin-gate-c" title="Gate C (South)" />
                 <circle cx="30" cy="250" r="8" class="gate-pin" id="pin-gate-d" title="Gate D (West)" />
 
-                <!-- Text Labels -->
-                <text x="250" y="90" class="sector-label">NORTH</text>
-                <text x="390" y="255" class="sector-label">EAST</text>
-                <text x="250" y="420" class="sector-label">SOUTH</text>
-                <text x="110" y="255" class="sector-label">WEST</text>
+                <!-- Text Labels (sector name + live status text for color-blind users) -->
+                <text x="250" y="82" class="sector-label">NORTH</text>
+                <text x="250" y="100" class="sector-status-label" id="sector-label-north">🟢 LOW</text>
+                <text x="390" y="247" class="sector-label">EAST</text>
+                <text x="390" y="264" class="sector-status-label" id="sector-label-east">🟢 LOW</text>
+                <text x="250" y="412" class="sector-label">SOUTH</text>
+                <text x="250" y="430" class="sector-status-label" id="sector-label-south">🟢 LOW</text>
+                <text x="110" y="247" class="sector-label">WEST</text>
+                <text x="110" y="264" class="sector-status-label" id="sector-label-west">🟢 LOW</text>
                 <text x="250" y="255" class="pitch-label">PITCH</text>
               </svg>
             </div>
@@ -461,9 +482,10 @@
     <p>FIFA World Cup 2026 Smart Stadium Operations Platform. Enabled with Generative AI (Gemini 1.5 Flash). Built for PromptWars.</p>
   </footer>
 
-  <!-- Include Scripts -->
-  <script src="data.js"></script>
-  <script src="ai.js"></script>
-  <script src="app.js"></script>
+  <!-- data.js and ai.js are loaded as regular scripts (sets globals; Node.js-compat) -->
+  <script src="data.js" defer></script>
+  <script src="ai.js" defer></script>
+  <!-- app.js is an ES module: auto-deferred, strict mode, own scope -->
+  <script type="module" src="app.js"></script>
 </body>
 </html>
