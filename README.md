@@ -1,109 +1,151 @@
-# ArenaFlow: Smart Stadium Operations & Fan Companion
+# ArenaFlow: Smart Stadium Operations & Fan Companion — FIFA World Cup 2026
 
-ArenaFlow is a GenAI-enabled command center and fan companion application designed to optimize stadium operations, streamline crowd management, and elevate the spectator experience during the **FIFA World Cup 2026**. 
+ArenaFlow is a GenAI-enabled dual-interface platform designed to optimize stadium operations, streamline crowd management, and elevate the spectator experience during the **FIFA World Cup 2026**.
 
-This repository houses the submission for **PromptWars Virtual [Challenge 4]: Smart Stadiums & Tournament Operations**.
-
----
-
-## 🎯 Chosen Vertical & Persona
-
-- **Vertical**: Challenge 4 – Smart Stadiums & Tournament Operations
-- **Target Audience**: Stadium Operations Staff, Security Personnel, Volunteers, and Match Spectators (Fans).
-- **Core Goal**: Leverage Generative AI to manage crowding, resolve stadium incidents, assist fans with navigation, and incentivize sustainable behaviors like recycling and public transit.
+This repository is the submission for **PromptWars Virtual [Challenge 4]: Smart Stadiums & Tournament Operations**.
 
 ---
 
-## ✨ Core Features
+## 🎯 Challenge Vertical & Persona
 
-### 1. Operations Command Center (Desktop Dashboard)
-- **Live SVG Crowding Map**: An interactive vector map of the stadium quadrants (North, East, South, West) that updates in real-time based on active scenarios. Green (low wait times), Yellow (medium wait times), and Red (high wait times). Hovering or clicking a quadrant pulls up detailed metrics (occupancy, wait times, accessibility features, and volunteer staff allocation).
-- **Match-Day Scenario Simulator**: Simulates shifts in crowd flow with pre-defined scenarios:
-  - *Gates Open*: High turnstile entrance queues.
-  - *Halftime Rush*: Surge in restrooms and food concessions wait times.
-  - *Weather Delay*: Shelter-in-concourse overcrowding.
-  - *Post-Match Outflow*: High gate egress and transit hub congestion.
-- **GenAI Operational Dispatch**: A Generative AI advisor that drafts real-time commands and instructions for volunteers (e.g., rerouting crowds from congested Gates to clear ones).
-- **Incident Command Console**: A console to log match-day incidents (Medical, Security, Facilities, Maintenance). GenAI generates immediate response protocols, priority transit routes, and evacuation/volunteer guidelines.
-- **Live Telemetry & Analytics**: Displays energy usage, water consumption, transit wait times, and live Canvas-based charts showing queue wait times across all stands.
+| Item | Detail |
+|---|---|
+| **Vertical** | Challenge 4 – Smart Stadiums & Tournament Operations |
+| **Primary Users** | Stadium Operations Staff, Security, Medical, Volunteer Coordinators |
+| **Secondary Users** | Match Spectators / Fans (all languages & accessibility needs) |
+| **Core Goal** | Deploy Generative AI to solve real FIFA 2026 operational challenges: crowd flow, incident response, fan navigation, multilingual assistance, and sustainability. |
 
-### 2. Fan Companion Portal (Mobile-Responsive Mockup)
-- **Queue-Aware Smart Routing**: Dynamically directs fans to the fastest restrooms, concession stalls, or exits by comparing queue wait times between stands. (e.g., *"North Stand concessions wait is 18m. Walk 3m to East Stand concessions with <5m wait. Saves 10 minutes total."*).
-- **Multilingual GenAI Chatbot**: Instant, localized helper assistant that answers fan queries in **English 🇺🇸, Spanish 🇲🇽, and French 🇫🇷**. Supports context-aware ticketing assistance (recommends optimal entry gate based on seat location).
-- **Gamified Green Quest**: A list of sustainability quests (Smart Recycling, Public Transit, Sustainable Dining, Eco Pledges). Checkboxes add points and dynamically unlock badges (🥉 Rookie, 🥈 Champion, 🥇 Hero) while updating stadium-wide offset analytics.
+---
 
-### 3. Accessibility First Design
-- **High Contrast Toggle**: Pure black backgrounds and high-contrast yellow/white borders meeting AAA standards.
-- **Font Scaling (A+ / A- / Reset)**: Dynamically scales viewport text size for visually impaired patrons.
-- **Voice Assist (Text-to-Speech)**: Uses the browser's native speech synthesis engine to read aloud AI chatbot answers, navigation routes, and incident protocols.
+## 🗺️ Problem Statement Alignment
+
+The challenge asks for a smart, dynamic assistant that demonstrates **logical decision-making based on user context** and **practical, real-world usability**. ArenaFlow addresses every core requirement:
+
+| Challenge Requirement | ArenaFlow Solution |
+|---|---|
+| **Real-time crowd management** | Live SVG heatmap with 4-scenario telemetry simulator. AI dispatches crowd redistribution orders to volunteers automatically. |
+| **Fan navigation** | Queue-aware smart routing that compares wait times across all 4 stands and directs fans to the fastest gate/restroom/concession. |
+| **Emergency & incident response** | Incident Command Console generates AI protocols for Medical, Security, Maintenance, and Crowd events — including access routes and volunteer positioning. |
+| **Multilingual support** | Full EN/ES/FR chatbot with context-aware responses (ticket zone, current scenario, language-appropriate vocabulary). |
+| **Sustainability & green operations** | Gamified Green Quest (recycling, eco-transit, sustainable dining) with live badge unlocks and real-time CO₂ offset stats. |
+| **Accessibility for all fans** | High-contrast mode, font scaling, TTS voice assist, ARIA live regions, keyboard-navigable SVG, and color-blind text indicators. |
+| **Transportation coordination** | Post-match transit dispatch auto-activates electric shuttle routes and updates signage flow in the exit scenario. |
+| **Logical AI decision-making** | AI reads live telemetry (occupancy, queues, power load, transit delay) to issue context-relevant dispatches for each scenario. |
+
+---
+
+## ✨ Feature Breakdown
+
+### 1. 🏟️ Operations Command Center (Staff Dashboard)
+- **Interactive SVG Crowding Heatmap**: 4-quadrant stadium map updates in real-time. Color AND text-coded density indicators (🟢 LOW / 🟡 MED / 🔴 HIGH) for color-blind accessibility. Sector click reveals full telemetry details.
+- **Match-Day Scenario Simulator**: 4 event presets — *Gates Open, Halftime Rush, Weather Delay, Post-Match Outflow* — each with distinct crowd dynamics and AI advice.
+- **GenAI Operational Dispatch**: Gemini-powered advisor writes authoritative, context-specific crowd management orders for stadium volunteers in under 60 words.
+- **Incident Command Console**: Log Medical / Security / Maintenance / Crowd incidents. AI generates immediate response protocols with access routes and volunteer positioning. Incidents are capped and resolvable.
+- **Live Telemetry Chips**: Gate scan inflow, power load, water usage, and transit wait times update with every scenario change.
+- **Wait-Time Canvas Chart**: requestAnimationFrame-scheduled bar chart comparing concession and restroom wait times across all stands.
+
+### 2. 📱 Fan Companion Portal (Mobile-Responsive)
+- **Queue-Aware Smart Routing**: AI compares wait times across adjacent stands to route fans to the fastest restroom, food stall, entry gate, or exit — showing exact time savings.
+- **Multilingual GenAI Chatbot**: Instant, context-aware replies in **English 🇺🇸, Spanish 🇲🇽, French 🇫🇷**. Adapts answers to the fan's specific ticket stand location and the current match-day scenario.
+- **Gamified Sustainability Quest**: 4 eco-actions (smart recycling, electric shuttle, compostable food, eco pledge) award points and unlock badges. Stadium CO₂ offset telemetry updates live.
+
+### 3. ♿ Accessibility-First Design
+| Feature | Implementation |
+|---|---|
+| High Contrast Mode | Full CSS variable override + auto-detects OS `prefers-contrast: more` |
+| Font Scaling | `--font-scale` CSS variable, 0.8× to 1.4× |
+| Voice Assist (TTS) | Web Speech API reads AI dispatches, routes, and chatbot replies |
+| ARIA Live Region | `aria-live="polite"` announcer for all dynamic state changes |
+| Keyboard Navigation | All SVG sectors accept Enter/Space key events |
+| Reduced Motion | `prefers-reduced-motion` media query disables all animations |
+| Color-Blind Labels | Text status labels alongside color indicators in SVG and legend |
 
 ---
 
 ## 🛠️ Architecture & Technology Stack
 
-To ensure reliability, speed, and strict compliance with submission requirements, we built ArenaFlow as a **Single-Page Application (SPA)** using:
+ArenaFlow is a **zero-dependency, ES-module Single-Page Application**:
 
-1. **HTML5**: Semantic tags (`<header>`, `<main>`, `<section>`, `<aside>`) and ARIA roles for accessibility.
-2. **Vanilla CSS**: Custom CSS variables, responsive grids/flexbox, and glassmorphic designs with no Tailwind dependencies.
-3. **Vanilla JavaScript**: State-driven data rendering, responsive canvas drawing, and prompt constructors.
-4. **Google Gemini 1.5 Flash API**: Dual-mode engine supporting:
-   - **Simulated Mode (Default)**: A high-fidelity offline prompt-result model mapping that works immediately out-of-the-box with zero configuration.
-   - **Live Gemini API Mode**: Input a Gemini API key into the UI header, and the app connects directly to Google's live endpoints to generate dynamic operational dispatches, incident solutions, and fan chat replies.
+```
+arenaflow/
+├── index.html              # Semantic HTML5, CSP meta, ARIA roles
+├── style.css               # CSS design token system, glassmorphism, responsive
+├── data.js                 # Pure data layer — all mock telemetry & FAQs
+├── ai.js                   # Gemini API integration + high-fidelity offline simulator
+├── app.js                  # Thin orchestrator — wires modules, no business logic
+├── test-arena.js           # Async-aware Node.js test suite (23 tests, 4 suites)
+└── modules/
+    ├── state.js            # Centralized state (structuredClone)
+    ├── sanitize.js         # XSS-safe DOM construction helpers
+    ├── accessibility.js    # Font scale, TTS, ARIA announce, OS preference detection
+    ├── chart.js            # requestAnimationFrame-scheduled Canvas chart
+    ├── map.js              # SVG sector selection + aria-label + color-blind labels
+    ├── incident.js         # Incident command: validation, DOM-safe build, cap
+    └── fan.js              # Routing, chatbot, debounced sustainability quest
+```
 
-**Footprint Advantage**: Less than **50 KB** total size (well within the 10 MB limitation) and **zero npm dependencies**, eliminating any build-tool incompatibilities.
+**Why no build step?** The submission rules require < 10 MB. ArenaFlow ships at **~138 KB** with zero npm dependencies, instant startup, and no Webpack/Vite overhead.
 
----
-
-## 🚀 How to Run the Project
-
-Since ArenaFlow has zero dependencies, you can launch it instantly:
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/Xsayushn/hack2skillchalange4.git
-   cd hack2skillchalange4
-   ```
-2. **Open in Browser**:
-   Double-click the `index.html` file or run a simple local server:
-   ```bash
-   npx serve .
-   ```
-3. **Use the Gemini Live API (Optional)**:
-   - Open the app.
-   - Click the **API Key** button in the header.
-   - Paste your Gemini API Key (starts with `AIzaSy...`).
-   - Click **Save Key**. The app will now communicate directly with Google's live model.
+**GenAI Integration**: Dual-mode engine:
+- **Offline Simulator (default)**: High-fidelity scenario-aware responses — zero configuration.
+- **Live Gemini 1.5 Flash API**: Paste any Gemini API key to activate real-time generative dispatches, incident protocols, and chatbot replies.
 
 ---
 
-## 🧪 Verification & Testing
+## 🔒 Security
 
-ArenaFlow comes with an automated Node.js test script to verify data structures and AI simulation engines:
+- **Content Security Policy** (`default-src 'self'`): Blocks all external script injection.
+- **Zero hardcoded secrets**: API keys live only in `sessionStorage` (cleared on tab close).
+- **XSS prevention**: All user-supplied input inserted via `textContent` / `createTextNode` — never `innerHTML`.
+- **Validated API key format**: Regex `^AIzaSy[A-Za-z0-9_-]{33}$` rejects malformed keys before storage.
 
-Run the test suite:
+---
+
+## ⚡ Efficiency
+
+- `structuredClone()` replaces slow `JSON.parse(JSON.stringify(...))` for state cloning.
+- Canvas chart uses `requestAnimationFrame` and only resizes pixel buffer when dimensions change.
+- Sustainability quest display updates are debounced at 50 ms to batch rapid checkbox events.
+- Incident list is capped at 20 items to prevent unbounded DOM growth.
+
+---
+
+## 🧪 Testing (23 Tests — 4 Suites)
+
 ```bash
 node test-arena.js
 ```
 
-### Test Coverage:
-- **Data Schema Integrity**: Verifies quadrant services, capacity ranges, and scenario telemetry schemas.
-- **AI Operational Dispatch**: Verifies dispatch alerts match telemetry metrics.
-- **Incident Response**: Checks incident console protocols.
-- **Multilingual Support**: Asserts English, Spanish, and French language outputs match the keyword FAQ triggers.
+| Suite | Tests | Coverage |
+|---|---|---|
+| Data Schema Integrity | 8 | Quadrants, scenarios, quest tasks, FAQ structure |
+| AI Engine & Fallback Logic | 6 | Dispatch text, medical/security/maintenance/unknown incidents |
+| Multilingual Fan Chatbot | 4 | EN/ES/FR responses, unknown language fallback |
+| Security & Input Validation | 5 | Valid key, short key, oversized key, empty/null, clear key |
+
+**Critical fix from v1**: The async test runner now properly `await`s all test functions, preventing silent swallowing of async assertion failures.
 
 ---
 
-## 📝 Evaluation Compliance Focus
+## 🚀 How to Run
 
-- **Code Quality**: Clear separation of concerns (`data.js` for data, `ai.js` for generative interfaces, `app.js` for UI interactions, and `style.css` for design tokens).
-- **Security**: No hardcoded API keys. User API keys are stored solely in client-side `sessionStorage` and never sent to external servers other than directly to the Google Generative Language API.
-- **Efficiency**: Very low memory footprint, zero dependencies, responsive Canvas rendering.
-- **Accessibility**: ARIA-labeled buttons, keyboard-navigable SVG paths, adjustable sizing, high contrast, and screen-reading capabilities.
+```bash
+git clone https://github.com/Xsayushn/hack2skillchalange4.git
+cd hack2skillchalange4
+npx serve .
+```
+Open `http://localhost:3000` in your browser.
+
+**Optional — Live Gemini API:**
+1. Click the **🔑 API Key** button in the header.
+2. Paste your Gemini API key (`AIzaSy...`).
+3. Click **Save Key** — the app switches from simulated to live AI mode.
 
 ---
 
-## 📌 Assumptions Made
+## 📌 Design Assumptions
 
-1. **Connectivity**: We assume that internet connectivity inside a packed stadium can sometimes be spotty. Thus, the app defaults to a highly functional, robust Offline Simulator so fans and staff can still use core navigation, FAQ lookups, and routing options offline.
-2. **Stadium Model**: The Azteca Smart Arena is modelled as 4 main quadrants (North, East, South, West) representing standard grandstands and VIP areas to present a readable dashboard layout.
-3. **Language**: We assume fans at the World Cup 2026 will primarily communicate in English, Spanish, and French, which we supported fully in the fan assistant chatbot.
+1. **Offline-first**: Stadium Wi-Fi is unreliable at capacity. The default offline simulator ensures core functionality works without network connectivity.
+2. **Stadium model**: Azteca Smart Arena is modelled as 4 quadrants (North/East/South/West) for a clear, navigable dashboard layout.
+3. **Language coverage**: English, Spanish, and French cover the primary language demographics of FIFA 2026 host cities across USA, Canada, and Mexico.
+4. **Hackathon prototype**: IoT sensor data is mocked via the scenario simulator; the architecture is designed to accept real data streams with a simple data adapter substitution in `data.js`.
