@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaFlow - Smart Stadium Operations & Fan Companion | FIFA World Cup 2026</title>
+  <meta name="description" content="AI-enabled stadium operations command center and fan companion application for the FIFA World Cup 2026. Optimize navigation, crowd control, accessibility, and sustainability.">
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts for premium typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body class="dark-mode" id="app-body">
+  
+  <!-- Global Top Navigation -->
+  <header class="main-header">
+    <div class="logo-area">
+      <span class="logo-emoji">🏟️</span>
+      <h1 class="logo-text">Arena<span class="highlight">Flow</span></h1>
+      <span class="badge" id="host-badge">FIFA 2026</span>
+    </div>
+    
+    <!-- Mode Selector & Global Controls -->
+    <nav class="nav-controls" aria-label="Global Controls">
+      <div class="mode-toggle-group">
+        <button id="btn-mode-ops" class="btn-toggle active" aria-pressed="true">
+          <span class="icon">📊</span> Command Center
+        </button>
+        <button id="btn-mode-fan" class="btn-toggle" aria-pressed="false">
+          <span class="icon">📱</span> Fan Companion
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <!-- Accessibility Dropdown Trigger -->
+        <div class="dropdown-wrapper">
+          <button id="accessibility-trigger" class="btn-icon" aria-haspopup="true" aria-expanded="false" title="Accessibility Settings">
+            <span>♿</span> Accessibility
+          </button>
+          <div class="dropdown-content" id="accessibility-dropdown" role="menu">
+            <h3 role="presentation">Accessibility Options</h3>
+            <div class="control-item">
+              <label for="font-size-adjust">Text Size:</label>
+              <div class="btn-group-sm">
+                <button id="font-dec" class="btn-sm" title="Decrease Font Size">A-</button>
+                <button id="font-reset" class="btn-sm" title="Reset Font Size">Reset</button>
+                <button id="font-inc" class="btn-sm" title="Increase Font Size">A+</button>
+              </div>
+            </div>
+            <div class="control-item">
+              <label for="high-contrast-toggle">High Contrast:</label>
+              <button id="high-contrast-toggle" class="btn-sm" aria-pressed="false">Toggle ON</button>
+            </div>
+            <div class="control-item">
+              <label for="voice-assist-toggle">Voice Assist (TTS):</label>
+              <button id="voice-assist-toggle" class="btn-sm" aria-pressed="false">Toggle ON</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- API Config Accordion Trigger -->
+        <button id="api-trigger" class="btn-icon btn-secondary" title="Configure Gemini API">
+          <span>🔑</span> API Key
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Gemini API Config Box (Collapsible) -->
+  <section id="api-config-section" class="api-config-card collapsed" aria-hidden="true">
+    <div class="card-header">
+      <h3>🔑 Gemini Generative AI Configuration</h3>
+      <button id="btn-close-api" class="btn-close" aria-label="Close API configuration">&times;</button>
+    </div>
+    <div class="card-body">
+      <p>ArenaFlow is equipped with a high-fidelity <strong>offline GenAI simulator</strong> that runs automatically. If you want to connect to the live <strong>Gemini 1.5 Flash / Pro API</strong>, input your API key below. Your key is stored only locally in your browser's session storage.</p>
+      <div class="input-row">
+        <input type="password" id="gemini-api-key" placeholder="Enter Gemini API Key (AIzaSy...)" aria-label="Gemini API Key">
+        <button id="btn-save-api" class="btn-primary">Save Key</button>
+        <button id="btn-clear-api" class="btn-danger">Clear</button>
+      </div>
+      <p class="api-status-msg" id="api-status-text">Status: 📴 Running offline simulation mode.</p>
+    </div>
+  </section>
+
+  <!-- Main Container -->
+  <main class="app-main">
+    
+    <!-- ==================== COMMAND CENTER VIEW ==================== -->
+    <div id="view-ops" class="view-panel active-view">
+      <div class="dashboard-grid">
+        
+        <!-- Left Column: Operations Control & Simulation -->
+        <section class="dash-column col-left" aria-labelledby="section-simulation-title">
+          <div class="glass-card">
+            <h2 id="section-simulation-title" class="card-title">🎮 Telemetry Simulation</h2>
+            <p class="card-subtitle">Select a match-day event to simulate real-time stadium shifts.</p>
+            
+            <div class="scenario-selector-grid">
+              <button id="btn-scenario-gates" class="scenario-btn active" data-scenario="gates_open">
+                <span class="scenario-icon">🎟️</span>
+                <span class="scenario-name">Gates Open</span>
+              </button>
+              <button id="btn-scenario-halftime" class="scenario-btn" data-scenario="halftime">
+                <span class="scenario-icon">🍔</span>
+                <span class="scenario-name">Halftime</span>
+              </button>
+              <button id="btn-scenario-rain" class="scenario-btn" data-scenario="weather_delay">
+                <span class="scenario-icon">🌧️</span>
+                <span class="scenario-name">Rain Delay</span>
+              </button>
+              <button id="btn-scenario-exit" class="scenario-btn" data-scenario="exit_outflow">
+                <span class="scenario-icon">🚇</span>
+                <span class="scenario-name">Post-Match</span>
+              </button>
+            </div>
+
+            <div class="scen-desc-box" id="scenario-description">
+              Fans are arriving at the stadium. High gate queues at all entrances. Concessions and restroom lines are low.
+            </div>
+
+            <!-- Live Telemetry Stats -->
+            <div class="telemetry-grid">
+              <div class="telemetry-card">
+                <span class="tel-label">Scan Inflow</span>
+                <span class="tel-val" id="tel-gate-flow">620 fans/min</span>
+              </div>
+              <div class="telemetry-card">
+                <span class="tel-label">Power Load</span>
+                <span class="tel-val" id="tel-power">820 kW</span>
+              </div>
+              <div class="telemetry-card">
+                <span class="tel-label">Water Usage</span>
+                <span class="tel-val" id="tel-water">120 L/min</span>
+              </div>
+              <div class="telemetry-card">
+                <span class="tel-label">Transit Delay</span>
+                <span class="tel-val" id="tel-transit">4 mins</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Incidents Console -->
+          <div class="glass-card incident-card">
+            <h2 class="card-title">🚨 Incident Command Hub</h2>
+            <p class="card-subtitle">Log active match-day incidents and generate AI dispatch recommendations.</p>
+            
+            <form id="incident-form" class="incident-form">
+              <div class="form-row">
+                <select id="incident-type" aria-label="Incident Type" required>
+                  <option value="medical">Medical emergency</option>
+                  <option value="crowd">Crowd block / Congestion</option>
+                  <option value="maintenance">Facility Maintenance</option>
+                  <option value="security">Security concern</option>
+                </select>
+                <select id="incident-quadrant" aria-label="Incident Location" required>
+                  <option value="north">North Quadrant</option>
+                  <option value="east">East Quadrant</option>
+                  <option value="south">South Quadrant</option>
+                  <option value="west">West Quadrant</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <textarea id="incident-description" placeholder="Describe incident (e.g. Broken ticket scanner at West Gate 3...)" aria-label="Incident Description" required></textarea>
+              </div>
+              <button type="submit" class="btn-primary btn-full" id="btn-submit-incident">
+                <span class="btn-icon">⚡</span> Run AI Incident Dispatch
+              </button>
+            </form>
+
+            <div class="incident-console">
+              <h3>Live Incident Log</h3>
+              <div class="incident-list" id="incident-list" role="log" aria-live="polite">
+                <!-- Incidents will be inserted dynamically -->
+                <div class="empty-log-msg" id="empty-incident-msg">No active incidents logged. Healthy status.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Middle Column: Interactive Map & Telemetry Details -->
+        <section class="dash-column col-middle" aria-labelledby="section-map-title">
+          <div class="glass-card map-card">
+            <div class="map-header">
+              <h2 id="section-map-title" class="card-title">🗺️ Sector Crowding Telemetry</h2>
+              <div class="map-legend">
+                <span class="legend-item"><span class="color-dot green"></span> Low</span>
+                <span class="legend-item"><span class="color-dot yellow"></span> Med</span>
+                <span class="legend-item"><span class="color-dot red"></span> High</span>
+              </div>
+            </div>
+            
+            <!-- SVG Stadium Map -->
+            <div class="stadium-map-container">
+              <svg viewBox="0 0 500 500" class="stadium-svg" id="stadium-svg" role="img" aria-label="Interactive Stadium Grid Map">
+                <!-- Background Field Outer Ring -->
+                <rect x="20" y="20" width="460" height="460" rx="230" class="stadium-outer-ring" />
+                <rect x="50" y="50" width="400" height="400" rx="200" class="stadium-inner-ring" fill="none" stroke="#25375c" stroke-width="2" />
+                
+                <!-- Sector Shapes (Quadrants) -->
+                <!-- North Quadrant: Top Arc -->
+                <path d="M 50 250 A 200 200 0 0 1 450 250 L 375 250 A 125 125 0 0 0 125 250 Z" 
+                      class="stadium-sector" id="sector-north" role="button" aria-label="North Quadrant" tabindex="0" />
+                
+                <!-- East Quadrant: Right Arc -->
+                <path d="M 450 250 A 200 200 0 0 1 250 450 L 250 375 A 125 125 0 0 0 375 250 Z" 
+                      class="stadium-sector" id="sector-east" role="button" aria-label="East Quadrant" tabindex="0" />
+                
+                <!-- South Quadrant: Bottom Arc -->
+                <path d="M 250 450 A 200 200 0 0 1 50 250 L 125 250 A 125 125 0 0 0 250 375 Z" 
+                      class="stadium-sector" id="sector-south" role="button" aria-label="South Quadrant" tabindex="0" />
+                
+                <!-- West Quadrant: Left Arc -->
+                <!-- Since A matches clockwise, we can invert the coordinates for West Quadrant -->
+                <path d="M 50 250 A 200 200 0 0 1 250 50 L 250 125 A 125 125 0 0 0 125 250 Z" 
+                      class="stadium-sector" id="sector-west" role="button" aria-label="West Quadrant" tabindex="0" />
+                
+                <!-- Center Pitch -->
+                <rect x="160" y="190" width="180" height="120" rx="5" class="pitch" />
+                <circle cx="250" cy="250" r="25" class="pitch-center" />
+                <line x1="250" y1="190" x2="250" y2="310" class="pitch-line" />
+                
+                <!-- Entry Gates Pinpoint indicators -->
+                <circle cx="250" cy="30" r="8" class="gate-pin" id="pin-gate-a" title="Gate A (North)" />
+                <circle cx="470" cy="250" r="8" class="gate-pin" id="pin-gate-b" title="Gate B (East)" />
+                <circle cx="250" cy="470" r="8" class="gate-pin" id="pin-gate-c" title="Gate C (South)" />
+                <circle cx="30" cy="250" r="8" class="gate-pin" id="pin-gate-d" title="Gate D (West)" />
+
+                <!-- Text Labels -->
+                <text x="250" y="90" class="sector-label">NORTH</text>
+                <text x="390" y="255" class="sector-label">EAST</text>
+                <text x="250" y="420" class="sector-label">SOUTH</text>
+                <text x="110" y="255" class="sector-label">WEST</text>
+                <text x="250" y="255" class="pitch-label">PITCH</text>
+              </svg>
+            </div>
+            
+            <p class="map-hint">💡 Hover or click a quadrant on the map to display telemetry and accessibility details below.</p>
+          </div>
+
+          <!-- Dynamic Sector Telemetry Info Panel -->
+          <div class="glass-card" id="sector-details-card">
+            <h3 class="details-title" id="details-stand-name">Selected Sector: North Stand</h3>
+            
+            <div class="details-grid">
+              <div class="detail-stat">
+                <span class="d-label">Occupancy Rate</span>
+                <span class="d-val" id="d-occupancy">20% (4,500 / 22,000)</span>
+              </div>
+              <div class="detail-stat">
+                <span class="d-label">Concessions Wait</span>
+                <span class="d-val" id="d-concessions">5 mins</span>
+              </div>
+              <div class="detail-stat">
+                <span class="d-label">Restrooms Wait</span>
+                <span class="d-val" id="d-restrooms">2 mins</span>
+              </div>
+              <div class="detail-stat">
+                <span class="d-label">Turnstile Gate Wait</span>
+                <span class="d-val" id="d-gates">12 mins</span>
+              </div>
+            </div>
+
+            <div class="services-info">
+              <div class="info-group">
+                <h4>🛠️ Available Services</h4>
+                <ul id="d-services-list" class="tag-list">
+                  <!-- Dynamic tags -->
+                </ul>
+              </div>
+              <div class="info-group">
+                <h4>♿ Accessibility Features</h4>
+                <ul id="d-accessibility-list" class="tag-list accessibility-tags">
+                  <!-- Dynamic tags -->
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Column: GenAI Support Hub & System Metrics -->
+        <section class="dash-column col-right" aria-labelledby="section-ai-dispatch-title">
+          <!-- AI Action Dispatch Advisor -->
+          <div class="glass-card ai-insights-card">
+            <div class="ai-header">
+              <span class="sparkle-icon">✨</span>
+              <h2 id="section-ai-dispatch-title" class="card-title">GenAI Operational Dispatch</h2>
+              <span class="status-indicator live">ACTIVE ENGINE</span>
+            </div>
+            <p class="card-subtitle">Real-time LLM-generated recommendations based on crowd patterns & anomalies.</p>
+            
+            <div class="ai-box">
+              <div class="ai-chat-bubble">
+                <p id="ai-dispatch-content">
+                  Analyzing stadium crowd telemetry... Select a scenario or log an incident to trigger AI analysis.
+                </p>
+              </div>
+              <div class="ai-prompt-meta">
+                <span>Model: <strong>Gemini 1.5 Flash</strong></span>
+                <span id="ai-mode-indicator">Mode: Simulated</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Queue Wait Times Chart Card -->
+          <div class="glass-card">
+            <h2 class="card-title">📊 Queue Wait Times Comparison</h2>
+            <p class="card-subtitle">Visualizing wait times in minutes across all stands.</p>
+            <div class="chart-container">
+              <canvas id="wait-times-chart" height="180"></canvas>
+            </div>
+          </div>
+
+          <!-- Environmental Sustainability Impact -->
+          <div class="glass-card sustainability-summary-card">
+            <h2 class="card-title">🌱 Sustainability Impact (Live)</h2>
+            <div class="sustain-grid">
+              <div class="sustain-item">
+                <span class="sus-icon">♻️</span>
+                <div class="sus-details">
+                  <span class="sus-val" id="sus-recycled">1,420 kg</span>
+                  <span class="sus-label">Plastic Recycled</span>
+                </div>
+              </div>
+              <div class="sustain-item">
+                <span class="sus-icon">🚆</span>
+                <div class="sus-details">
+                  <span class="sus-val" id="sus-transit">72.4%</span>
+                  <span class="sus-label">Public Transit Rate</span>
+                </div>
+              </div>
+              <div class="sustain-item">
+                <span class="sus-icon">🍃</span>
+                <div class="sus-details">
+                  <span class="sus-val" id="sus-co2">3.4 tons</span>
+                  <span class="sus-label">CO2 Offset Equivalent</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        
+      </div>
+    </div>
+
+    <!-- ==================== FAN COMPANION VIEW ==================== -->
+    <div id="view-fan" class="view-panel">
+      <div class="mobile-frame-container">
+        
+        <div class="mobile-device-mockup">
+          <div class="mobile-screen">
+            <!-- Mobile App Header -->
+            <div class="mobile-app-header">
+              <span class="m-avatar">🎫</span>
+              <div class="m-ticket-details">
+                <h3 id="fan-match-name">Mexico vs. Germany</h3>
+                <span id="fan-ticket-info">Group Stage • Sector: North Stand</span>
+              </div>
+            </div>
+
+            <!-- Mobile App Scrollable Content -->
+            <div class="mobile-content">
+              
+              <!-- Quick Smart Navigation Routing -->
+              <div class="mobile-card">
+                <h3>🧭 Smart Navigation Route</h3>
+                <p class="m-card-desc">Find the fastest path based on real-time crowds.</p>
+                <div class="navigation-selector">
+                  <label for="nav-destination">I want to go to:</label>
+                  <div class="nav-select-row">
+                    <select id="nav-destination" aria-label="Navigation Destination">
+                      <option value="seat">My Ticketed Seat</option>
+                      <option value="restroom">Nearest Restroom</option>
+                      <option value="concessions">Nearest Food / Drink</option>
+                      <option value="exit">Nearest Exit Gate</option>
+                    </select>
+                    <button id="btn-get-route" class="btn-primary">Find Path</button>
+                  </div>
+                </div>
+                <div id="navigation-result" class="route-result-box hidden">
+                  <!-- Insert routing outcome dynamically -->
+                </div>
+              </div>
+
+              <!-- Multilingual AI Assistant Chat -->
+              <div class="mobile-card chat-card">
+                <div class="chat-header">
+                  <span class="sparkle-icon">✨</span>
+                  <h3>ArenaFlow Fan Assistant</h3>
+                  <select id="fan-lang-select" class="lang-selector" aria-label="Select Language">
+                    <option value="en">English 🇺🇸</option>
+                    <option value="es">Español 🇲🇽</option>
+                    <option value="fr">Français 🇫🇷</option>
+                  </select>
+                </div>
+                
+                <div class="chat-messages-container" id="chat-messages-box">
+                  <div class="msg bot">
+                    <p id="chat-welcome-msg">Hello! I am your ArenaFlow Assistant. How can I help you navigate the stadium, access facilities, or participate in our sustainability challenges today?</p>
+                  </div>
+                </div>
+
+                <!-- Chat Quick Suggestions -->
+                <div class="quick-suggestions" id="quick-suggestions-box">
+                  <button class="quick-suggest-btn">Where is Gate B?</button>
+                  <button class="quick-suggest-btn">Is there wheelchair access?</button>
+                  <button class="quick-suggest-btn">How does recycling work?</button>
+                </div>
+
+                <form id="fan-chat-form" class="chat-input-area">
+                  <input type="text" id="fan-chat-input" placeholder="Type your question..." aria-label="Ask assistant a question" required>
+                  <button type="submit" class="btn-send" id="btn-send-message" aria-label="Send message">➡️</button>
+                </form>
+              </div>
+
+              <!-- Sustainability Quest (Gamified) -->
+              <div class="mobile-card green-quest-card">
+                <div class="quest-header">
+                  <h3>🌱 My World Cup Green Quest</h3>
+                  <span class="points-badge" id="quest-points-display">0 pts</span>
+                </div>
+                <p class="m-card-desc">Help us achieve a Zero-Waste World Cup. Complete actions to unlock eco-badges!</p>
+                
+                <!-- Progress Bar -->
+                <div class="progress-container">
+                  <div class="progress-bar" id="quest-progress" style="width: 0%;"></div>
+                </div>
+                <div class="badges-row" id="badges-container">
+                  <span class="badge-item locked" title="Unlock at 30 pts">🥉 Rookie</span>
+                  <span class="badge-item locked" title="Unlock at 60 pts">🥈 Champion</span>
+                  <span class="badge-item locked" title="Unlock at 100 pts">🥇 Hero</span>
+                </div>
+
+                <ul class="task-list-ui" id="quest-tasks-list">
+                  <!-- Dynamic task items with checkboxes -->
+                </ul>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Companion Guide Info -->
+        <div class="companion-guide">
+          <h3>📱 Fan Companion View</h3>
+          <p>This layout demonstrates the spectator interface on a smartphone. It provides real-time crowd-aware routing, a multilingual helper agent, and gamified challenges to encourage sustainable waste sorting and electric public transit rides.</p>
+          <ul class="features-list">
+            <li><strong>Location-Aware</strong>: Tailored answers depending on seat configuration.</li>
+            <li><strong>Multilingual Assistance</strong>: Toggle language to test instant translation of responses.</li>
+            <li><strong>Crowd Safety Routing</strong>: Avoids congested stadium corridors dynamically.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>FIFA World Cup 2026 Smart Stadium Operations Platform. Enabled with Generative AI (Gemini 1.5 Flash). Built for PromptWars.</p>
+  </footer>
+
+  <!-- Include Scripts -->
+  <script src="data.js"></script>
+  <script src="ai.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
