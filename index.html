@@ -210,7 +210,11 @@
             
             <!-- SVG Stadium Map -->
             <div class="stadium-map-container">
-              <svg viewBox="0 0 500 500" class="stadium-svg" id="stadium-svg" role="img" aria-label="Interactive Stadium Grid Map">
+            <svg viewBox="0 0 500 500" class="stadium-svg" id="stadium-svg"
+                 role="img"
+                 aria-labelledby="svg-title svg-desc">
+              <title id="svg-title">Interactive FIFA 2026 Stadium Sector Crowding Map</title>
+              <desc id="svg-desc">Four quadrant stadium map showing real-time crowd density for North, East, South, and West stands. Click or press Enter on a sector to view detailed telemetry.</desc>
                 <!-- Background Field Outer Ring -->
                 <rect x="20" y="20" width="460" height="460" rx="230" class="stadium-outer-ring" />
                 <rect x="50" y="50" width="400" height="400" rx="200" class="stadium-inner-ring" fill="none" stroke="#25375c" stroke-width="2" />

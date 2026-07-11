@@ -71,18 +71,18 @@ export function updateMapColors(quadrants) {
  * @param {string} key - One of 'north'|'east'|'south'|'west'.
  */
 export function selectSector(key) {
-  AppState.selectedSector = key;
+  AppState.selectedSector  = key;
   AppState.fan.ticketQuadrant = key;
 
+  // Use CSS class toggling — no inline style mutations
   SECTOR_KEYS.forEach(k => {
     const p = document.getElementById(`sector-${k}`);
-    if (p) { p.classList.remove('selected'); p.style.strokeWidth = '6'; }
+    if (p) p.classList.remove('selected');
   });
 
   const selected = document.getElementById(`sector-${key}`);
   if (selected) {
     selected.classList.add('selected');
-    selected.style.strokeWidth = '8';
     selected.focus();
   }
 

@@ -12,7 +12,10 @@ import { AppState } from './state.js';
 import { el, truncate } from './sanitize.js';
 import { announce, speak } from './accessibility.js';
 
+/** Maximum characters allowed in an incident description. */
 const MAX_DESCRIPTION_LENGTH = 500;
+
+/** Maximum number of incidents shown simultaneously to prevent DOM bloat. */
 const MAX_VISIBLE_INCIDENTS = 20;
 
 /** Binds the incident form submit event. */
@@ -22,10 +25,11 @@ export function initIncidentForm() {
 }
 
 async function _handleSubmit() {
-  const typeEl   = document.getElementById('incident-type');
-  const quadEl   = document.getElementById('incident-quadrant');
-  const descEl   = document.getElementById('incident-description');
-  const btn      = document.getElementById('btn-submit-incident');
+  const typeEl = document.getElementById('incident-type');
+  const quadEl = document.getElementById('incident-quadrant');
+  const descEl = document.getElementById('incident-description');
+  const btn    = document.getElementById('btn-submit-incident');
+  const iconEl = btn.querySelector('.btn-icon');
 
   const rawDesc = descEl.value.trim();
 
@@ -43,9 +47,10 @@ async function _handleSubmit() {
   const safeDesc  = truncate(rawDesc, MAX_DESCRIPTION_LENGTH);
   const standName = AppState.arenaData.quadrants[sectorKey]?.name ?? sectorKey;
 
-  // ── Disable button while dispatching ──
+  // ── Disable button while dispatching (preserve span structure) ──
   btn.disabled = true;
-  btn.textContent = 'Dispatching…';
+  btn.setAttribute('aria-busy', 'true');
+  if (iconEl) iconEl.textContent = '⏳';
 
   const list     = document.getElementById('incident-list');
   const emptyMsg = document.getElementById('empty-incident-msg');
@@ -57,15 +62,14 @@ async function _handleSubmit() {
     existing[existing.length - 1].remove();
   }
 
-  const incId  = `inc-${Date.now()}`;
+  const incId   = `inc-${Date.now()}`;
   const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
   // ── Build DOM safely — NO innerHTML for user-supplied data ──
   const incItem = el('div', { id: incId, class: 'incident-item', role: 'listitem' });
 
   const header   = el('div', { class: 'inc-header' });
-  const badge    = el('span', { class: 'inc-badge', style: { color: 'var(--color-danger)' } },
-    `${type.toUpperCase()} EMERGENCY`);
+  const badge    = el('span', { class: 'inc-badge status-high-text' }, `${type.toUpperCase()} EMERGENCY`);
   const timeSpan = el('span', { class: 'inc-time' }, timeStr);
   header.append(badge, timeSpan);
 
@@ -76,8 +80,8 @@ async function _handleSubmit() {
   const descNode = document.createTextNode(`"${safeDesc}"`);
   descDiv.append(strong, descNode);
 
-  const dispatch = el('div', { class: 'inc-dispatch', id: `${incId}-protocol`, 'aria-live': 'polite' });
-  const loading  = el('span', { class: 'chat-typing-indicator' }, 'GenAI Commander is drafting response…');
+  const dispatch  = el('div', { class: 'inc-dispatch', id: `${incId}-protocol`, 'aria-live': 'polite' });
+  const loading   = el('span', { class: 'chat-typing-indicator' }, 'GenAI Commander is drafting response...');
   dispatch.appendChild(loading);
 
   const resolveBtn = el('button', {
@@ -89,10 +93,11 @@ async function _handleSubmit() {
   incItem.append(header, descDiv, dispatch, resolveBtn);
   list.insertBefore(incItem, list.firstChild);
 
-  // ── Reset form ──
+  // ── Reset form and restore button structure ──
   descEl.value = '';
   btn.disabled = false;
-  btn.textContent = '⚡ Run AI Incident Dispatch';
+  btn.removeAttribute('aria-busy');
+  if (iconEl) iconEl.textContent = '⚡';
 
   AppState.incidents.push({
     id: incId, type, sectorKey, standName,
@@ -101,7 +106,7 @@ async function _handleSubmit() {
 
   // ── Fetch AI Protocol ──
   try {
-    const protocol = await ArenaAI.getIncidentResponse(type, standName, safeDesc);
+    const protocol    = await ArenaAI.getIncidentResponse(type, standName, safeDesc);
     const protocolDiv = document.getElementById(`${incId}-protocol`);
     if (protocolDiv) {
       // Safe: protocol comes from our own AI module, not from user input
@@ -119,10 +124,11 @@ function _resolve(incItem, badge, resolveBtn, standName, incId) {
   const incident = AppState.incidents.find(i => i.id === incId);
   if (incident) incident.resolved = true;
 
+  // Use CSS classes for visual state changes — no inline style mutations
   incItem.classList.add('resolved');
-  incItem.style.borderLeftColor = 'var(--color-success)';
+  badge.classList.remove('status-high-text');
+  badge.classList.add('status-resolved-text');
   badge.textContent = 'RESOLVED';
-  badge.style.color = 'var(--color-success)';
   resolveBtn.remove();
 
   speak(`Incident at ${standName} has been resolved.`);

@@ -92,6 +92,17 @@
   letter-spacing: 0.03em;
 }
 
+/* ── Queue metric status colors — applied via classList in app.js ── */
+/* Never set via inline style.color: these classes are the single source of truth */
+.status-low    { color: var(--color-success); }
+.status-medium { color: var(--color-warning); }
+.status-high   { color: var(--color-danger); }
+
+/* ── API connection state — applied via classList in app.js ── */
+.api-connected { color: var(--color-success); }
+.api-offline   { color: var(--text-secondary); }
+
+
 /* Global Reset & Core Styling */
 * {
   box-sizing: border-box;
@@ -685,6 +696,10 @@ p {
   text-transform: uppercase;
 }
 
+/* Incident badge status colors — used via classList, not inline styles */
+.inc-badge.status-high-text     { color: var(--color-danger); }
+.inc-badge.status-resolved-text { color: var(--color-success); }
+
 .inc-header .inc-time {
   color: var(--text-secondary);
   font-weight: 400;
@@ -789,6 +804,13 @@ p {
   stroke-width: 6;
   cursor: pointer;
   transition: var(--transition-smooth), fill 0.6s ease;
+}
+
+/* Selected sector state — stroke-width applied via CSS, not JS inline style */
+.stadium-sector.selected {
+  stroke-width: 8;
+  stroke: var(--color-accent);
+  filter: brightness(1.3);
 }
 
 .stadium-sector:hover,

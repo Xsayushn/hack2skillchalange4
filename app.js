@@ -169,11 +169,13 @@ function _updateApiStatusUI() {
     dom.apiStatus.textContent = hasKey
       ? 'Status: Connected to live Gemini API. Dynamic responses active.'
       : 'Status: Running offline simulation mode.';
-    dom.apiStatus.style.color = hasKey ? 'var(--color-success)' : 'var(--text-secondary)';
+    dom.apiStatus.classList.toggle('api-connected', hasKey);
+    dom.apiStatus.classList.toggle('api-offline', !hasKey);
   }
   if (dom.aiMode) {
     dom.aiMode.textContent = hasKey ? 'Mode: Gemini Live' : 'Mode: Simulated';
-    dom.aiMode.style.color = hasKey ? 'var(--color-accent-sec)' : 'var(--text-secondary)';
+    dom.aiMode.classList.toggle('api-connected', hasKey);
+    dom.aiMode.classList.toggle('api-offline', !hasKey);
   }
 }
 
@@ -266,15 +268,17 @@ function _updateSectorDetails(key) {
 }
 
 /**
- * Colors a metric element based on urgency thresholds.
- * @param {HTMLElement} el - The value element to color.
+ * Colors a metric element based on urgency thresholds using CSS classes.
+ * Avoids inline style mutations — classes are defined in style.css.
+ * @param {HTMLElement} el - The value element to classify.
  * @param {number} minutes - Wait time in minutes.
  */
 function _colorCode(el, minutes) {
   if (!el) return;
-  el.style.color = minutes <= 5  ? 'var(--color-success)'
-    : minutes <= 12 ? 'var(--color-warning)'
-    : 'var(--color-danger)';
+  el.classList.remove('status-low', 'status-medium', 'status-high');
+  if (minutes <= 5)  el.classList.add('status-low');
+  else if (minutes <= 12) el.classList.add('status-medium');
+  else el.classList.add('status-high');
 }
 
 /**

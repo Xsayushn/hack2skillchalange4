@@ -7,8 +7,9 @@
  * All DOM builds use safe textContent assignments (no innerHTML for user data).
  *
  * @global {object} INITIAL_ARENA_DATA - Static data set by data.js
+ * @global {object} ArenaAI            - Gemini AI engine set by ai.js
  */
-/* global INITIAL_ARENA_DATA */
+/* global INITIAL_ARENA_DATA, ArenaAI */
 import { AppState } from './state.js';
 import { el } from './sanitize.js';
 import { announce, speak } from './accessibility.js';
@@ -54,9 +55,9 @@ export function initFan() {
 
 /** Updates the fan ticket info to reflect the currently selected sector. */
 export function updateFanTicketUI() {
-  const q  = AppState.arenaData?.quadrants[AppState.fan.ticketQuadrant];
-  const el = document.getElementById('fan-ticket-info');
-  if (q && el) el.textContent = `Group Stage • Ticket Zone: ${q.name}`;
+  const q        = AppState.arenaData?.quadrants[AppState.fan.ticketQuadrant];
+  const ticketEl = document.getElementById('fan-ticket-info');
+  if (q && ticketEl) ticketEl.textContent = `Group Stage • Ticket Zone: ${q.name}`;
 }
 
 // ── Navigation ─────────────────────────────────────────────────────
